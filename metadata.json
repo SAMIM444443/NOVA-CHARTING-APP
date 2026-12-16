@@ -1,0 +1,6 @@
+{
+  "name": "Nexus Connect",
+  "description": "Default Android Phone dialer, carrier & WebRTC audio/video calling, WhatsApp-style real-time encrypted chat, SMS, and Contacts super app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

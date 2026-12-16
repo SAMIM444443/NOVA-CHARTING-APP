@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Nexus Connect</string>
+    <string name="device_admin_label">Nexus Connect Security Lock</string>
+    <string name="device_admin_description">Optional security administration allowing you to lock your screen immediately from Nexus Connect privacy controls.</string>
+    <string name="notification_channel_calls_id">nexus_calls_v2</string>
+    <string name="notification_channel_calls_name">Incoming &amp; Active Calls</string>
+    <string name="notification_channel_messages_id">nexus_messages_v2</string>
+    <string name="notification_channel_messages_name">Encrypted Chats &amp; SMS</string>
+    <string name="notification_channel_missed_id">nexus_missed_v2</string>
+    <string name="notification_channel_missed_name">Missed Calls &amp; Alerts</string>
+    <string name="default_dialer_title">Make Nexus Connect your Default Phone App</string>
+    <string name="default_dialer_rationale">Setting Nexus Connect as your default phone app enables native SIM incoming/outgoing call screens, caller ID, spam screening, and unified call history.</string>
+    <string name="default_sms_rationale">Optional default SMS role enables sending, receiving, and organizing carrier text messages directly inside Nexus Connect.</string>
+    <string name="error_sign_in_cancelled">Sign-in was cancelled. Tap Sign in with Google to continue.</string>
+</resources>

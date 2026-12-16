@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "presence": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $uid"
+      }
+    },
+    "calls": {
+      "$callId": {
+        ".read": "auth != null && (data.child('callerUid').val() == auth.uid || data.child('calleeUid').val() == auth.uid || data.child('participantUids').child(auth.uid).exists())",
+        ".write": "auth != null && (!data.exists() || data.child('callerUid').val() == auth.uid || data.child('calleeUid').val() == auth.uid || data.child('participantUids').child(auth.uid).exists())"
+      }
+    },
+    "incomingCalls": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$callId": {
+          ".write": "auth != null && (auth.uid == $uid || !data.exists() || data.child('callerUid').val() == auth.uid)"
+        }
+      }
+    }
+  }
+}

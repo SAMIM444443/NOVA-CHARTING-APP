@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "DirectoryUser": {
+      "title": "DirectoryUser",
+      "description": "Public discoverable profile for chat peer search and E2EE public key exchange without exposing PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "handle": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "publicKeyB64": { "type": "string" },
+        "statusMessage": { "type": "string" },
+        "onlineVisible": { "type": "boolean" },
+        "discoverable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "onlineVisible", "discoverable", "createdAt", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Owner-only private profile, PII, FCM token, and privacy preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "fcmToken": { "type": "string" },
+        "lastSeenVisible": { "type": "boolean" },
+        "onlineVisible": { "type": "boolean" },
+        "photoVisible": { "type": "boolean" },
+        "readReceiptsEnabled": { "type": "boolean" },
+        "syncContactsOptIn": { "type": "boolean" },
+        "discoverable": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "lastSeenVisible", "onlineVisible", "photoVisible", "readReceiptsEnabled", "syncContactsOptIn", "discoverable", "createdAt", "updatedAt"]
+    },
+    "BlockedEntry": {
+      "title": "BlockedEntry",
+      "description": "Owner-scoped blocked contact or user entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "displayName": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "targetId", "displayName", "createdAt", "updatedAt"]
+    },
+    "ChatBackup": {
+      "title": "ChatBackup",
+      "description": "Owner-scoped encrypted chat backup metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "summary": { "type": "string" },
+        "messageCount": { "type": "integer" },
+        "storagePath": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "summary", "messageCount", "createdAt", "updatedAt"]
+    },
+    "CloudCallLog": {
+      "title": "CloudCallLog",
+      "description": "Owner-scoped WebRTC audio/video call history metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "peerUid": { "type": "string" },
+        "peerName": { "type": "string" },
+        "callType": { "type": "string", "enum": ["AUDIO", "VIDEO"] },
+        "direction": { "type": "string", "enum": ["INCOMING", "OUTGOING", "MISSED"] },
+        "durationSeconds": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "peerUid", "peerName", "callType", "direction", "durationSeconds", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "1-to-1 or group chat conversation metadata.",
+      "type": "object",
+      "properties": {
+        "conversationType": { "type": "string", "enum": ["DIRECT", "GROUP"] },
+        "title": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "adminUids": { "type": "array" },
+        "memberNames": { "type": "object" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageSenderId": { "type": "string" },
+        "pinnedByUids": { "type": "array" },
+        "archivedByUids": { "type": "array" },
+        "typingUids": { "type": "array" },
+        "unreadCounts": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationType", "title", "memberUids", "adminUids", "lastMessageText", "lastMessageSenderId", "pinnedByUids", "archivedByUids", "typingUids", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a conversation with denormalized memberUids for rule parity.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "messageType": { "type": "string", "enum": ["TEXT", "IMAGE", "VIDEO", "DOCUMENT", "VOICE", "CONTACT"] },
+        "text": { "type": "string" },
+        "encrypted": { "type": "boolean" },
+        "mediaUrl": { "type": "string" },
+        "mediaName": { "type": "string" },
+        "mediaDurationMs": { "type": "integer" },
+        "replyToMessageId": { "type": "string" },
+        "replyToPreview": { "type": "string" },
+        "forwarded": { "type": "boolean" },
+        "edited": { "type": "boolean" },
+        "deletedForAll": { "type": "boolean" },
+        "reactions": { "type": "object" },
+        "readByUids": { "type": "array" },
+        "deliveredToUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "memberUids", "messageType", "text", "encrypted", "forwarded", "edited", "deletedForAll", "readByUids", "deliveredToUids", "createdAt", "updatedAt"]
+    },
+    "SpamReport": {
+      "title": "SpamReport",
+      "description": "User-consented caller spam report.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "category": { "type": "string", "enum": ["SPAM", "SCAM", "TELEMARKETER", "ROBOCALL"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "phoneNumber", "category", "createdAt", "updatedAt"]
+    },
+    "UserAbuseReport": {
+      "title": "UserAbuseReport",
+      "description": "User report for abusive chat behavior.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "targetUid": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "targetUid", "reason", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/userDirectory/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryUser" },
+      "description": "Discoverable peer directory entries without PII."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and privacy settings."
+    },
+    "/users/{userId}/blocked/{blockedId}": {
+      "schema": { "$ref": "#/entities/BlockedEntry" },
+      "description": "Blocked users and phone numbers owned by userId."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/ChatBackup" },
+      "description": "Encrypted chat backup metadata owned by userId."
+    },
+    "/users/{userId}/callLogs/{callLogId}": {
+      "schema": { "$ref": "#/entities/CloudCallLog" },
+      "description": "WebRTC call logs owned by userId."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Real-time direct and group chat conversations."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Real-time messages within a conversation."
+    },
+    "/spamReports/{reportId}": {
+      "schema": { "$ref": "#/entities/SpamReport" },
+      "description": "User-submitted caller spam reports."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/UserAbuseReport" },
+      "description": "User-submitted abuse reports."
+    }
+  }
+}
