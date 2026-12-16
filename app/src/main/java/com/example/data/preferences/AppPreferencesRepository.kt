@@ -22,6 +22,8 @@ data class NexusPreferences(
     val languageTag: String = "en",
     val callerIdSpamWarnEnabled: Boolean = true,
     val notificationsEnabled: Boolean = true,
+    val typingSoundsEnabled: Boolean = true,
+    val soundEffectsEnabled: Boolean = true,
     val speedDials: Map<String, String> = emptyMap()
 )
 
@@ -37,6 +39,8 @@ class AppPreferencesRepository(private val context: Context) {
         val LANGUAGE_TAG = stringPreferencesKey("language_tag")
         val CALLER_ID_SPAM_WARN = booleanPreferencesKey("caller_id_spam_warn")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val TYPING_SOUNDS_ENABLED = booleanPreferencesKey("typing_sounds_enabled")
+        val SOUND_EFFECTS_ENABLED = booleanPreferencesKey("sound_effects_enabled")
         val SPEED_DIALS_JSON = stringPreferencesKey("speed_dials_json")
     }
 
@@ -54,6 +58,8 @@ class AppPreferencesRepository(private val context: Context) {
             languageTag = prefs[Keys.LANGUAGE_TAG] ?: "en",
             callerIdSpamWarnEnabled = prefs[Keys.CALLER_ID_SPAM_WARN] ?: true,
             notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: true,
+            typingSoundsEnabled = prefs[Keys.TYPING_SOUNDS_ENABLED] ?: true,
+            soundEffectsEnabled = prefs[Keys.SOUND_EFFECTS_ENABLED] ?: true,
             speedDials = speedDialsMap
         )
     }
@@ -92,6 +98,14 @@ class AppPreferencesRepository(private val context: Context) {
 
     suspend fun setNotificationsEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.NOTIFICATIONS_ENABLED] = enabled }
+    }
+
+    suspend fun setTypingSoundsEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.TYPING_SOUNDS_ENABLED] = enabled }
+    }
+
+    suspend fun setSoundEffectsEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.SOUND_EFFECTS_ENABLED] = enabled }
     }
 
     suspend fun setSpeedDial(digit: String, phoneNumber: String) {

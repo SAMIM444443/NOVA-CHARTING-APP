@@ -45,6 +45,7 @@ class NexusApplication : Application() {
             )
         }
 
+        val msgSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         val msgChannel = NotificationChannel(
             getString(R.string.notification_channel_messages_id),
             getString(R.string.notification_channel_messages_name),
@@ -52,7 +53,15 @@ class NexusApplication : Application() {
         ).apply {
             description = "Real-time chats and carrier SMS messages"
             enableVibration(true)
+            vibrationPattern = longArrayOf(0, 180, 90, 180)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
+            setSound(
+                msgSoundUri,
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
         }
 
         val missedChannel = NotificationChannel(

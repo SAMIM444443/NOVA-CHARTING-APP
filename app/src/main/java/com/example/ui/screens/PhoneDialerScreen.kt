@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.models.DeviceCallLog
 import com.example.data.models.DeviceContact
 import com.example.data.models.SimAccountInfo
+import com.example.media.NexusSoundEffects
 import com.example.telecom.PhoneController
 import com.example.ui.components.NexusGlassCard
 import com.example.ui.components.UserAvatarCircle
@@ -104,7 +105,8 @@ fun PhoneDialerScreen(
     onQuickSms: (String) -> Unit,
     onAddContact: (String) -> Unit,
     onOpenChats: () -> Unit,
-    onRoleUpdated: () -> Unit
+    onRoleUpdated: () -> Unit,
+    soundEffectsEnabled: Boolean = true
 ) {
     val context = LocalContext.current
     val phoneController = remember(context) { PhoneController(context) }
@@ -345,7 +347,10 @@ fun PhoneDialerScreen(
                 simAccounts = simAccounts,
                 selectedSimId = selectedSimId,
                 speedDials = speedDials,
-                onDigit = { dialedNumber += it },
+                onDigit = {
+                    it.firstOrNull()?.let { ch -> NexusSoundEffects.playDtmfDigit(ch, soundEffectsEnabled) }
+                    dialedNumber += it
+                },
                 onBackspace = { if (dialedNumber.isNotEmpty()) dialedNumber = dialedNumber.dropLast(1) },
                 onClear = { dialedNumber = "" },
                 onSelectSim = onSelectSim,
@@ -365,6 +370,7 @@ fun PhoneDialerScreen(
                         dialedNumber = target
                         onPlaceCall(target, selectedSimId)
                     } else {
+                        digit.firstOrNull()?.let { ch -> NexusSoundEffects.playDtmfDigit(ch, soundEffectsEnabled) }
                         dialedNumber += digit
                     }
                 }

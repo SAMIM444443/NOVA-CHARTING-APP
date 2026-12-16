@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.models.SmsMessageItem
 import com.example.data.models.SmsThread
+import com.example.media.NexusSoundEffects
 import com.example.telecom.PhoneController
 import com.example.ui.components.NexusGlassCard
 import com.example.ui.components.UserAvatarCircle
@@ -74,7 +75,9 @@ fun SmsScreen(
     onSendSms: (address: String, body: String, threadId: Long?) -> Unit,
     onDeleteThread: (Long) -> Unit,
     onReportSpam: (String, String, String) -> Unit,
-    onRoleUpdated: () -> Unit
+    onRoleUpdated: () -> Unit,
+    typingSoundsEnabled: Boolean = true,
+    soundEffectsEnabled: Boolean = true
 ) {
     val context = LocalContext.current
     val phoneController = remember(context) { PhoneController(context) }
@@ -162,7 +165,10 @@ fun SmsScreen(
             ) {
                 OutlinedTextField(
                     value = replyText,
-                    onValueChange = { replyText = it },
+                    onValueChange = {
+                        if (it != replyText) NexusSoundEffects.playTypingClick(typingSoundsEnabled)
+                        replyText = it
+                    },
                     placeholder = { Text("Send Carrier SMS...") },
                     shape = RoundedCornerShape(22.dp),
                     modifier = Modifier.weight(1f)
@@ -171,6 +177,7 @@ fun SmsScreen(
                 IconButton(
                     onClick = {
                         if (replyText.isNotBlank()) {
+                            NexusSoundEffects.playSendSound(soundEffectsEnabled)
                             onSendSms(currentThread.address, replyText, currentThread.threadId)
                             replyText = ""
                         }
@@ -289,14 +296,25 @@ fun SmsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(value = composeNumber, onValueChange = { composeNumber = it }, label = { Text("Phone Number") }, singleLine = true)
-                    OutlinedTextField(value = composeBody, onValueChange = { composeBody = it }, label = { Text("Message") }, minLines = 3)
+                    OutlinedTextField(
+                        value = composeBody,
+                        onValueChange = {
+                            if (it != composeBody) NexusSoundEffects.playTypingClick(typingSoundsEnabled)
+                            composeBody = it
+                        },
+                        label = { Text("Message") },
+                        minLines = 3
+                    )
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    onSendSms(composeNumber, composeBody, null)
-                    composeBody = ""
-                    showCompose = false
+                    if (composeNumber.isNotBlank() && composeBody.isNotBlank()) {
+                        NexusSoundEffects.playSendSound(soundEffectsEnabled)
+                        onSendSms(composeNumber, composeBody, null)
+                        composeBody = ""
+                        showCompose = false
+                    }
                 }) { Text("Send SMS") }
             },
             dismissButton = {

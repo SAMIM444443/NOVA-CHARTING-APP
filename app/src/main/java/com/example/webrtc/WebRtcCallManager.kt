@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.example.data.firebase.NexusFirebaseRepository
 import com.example.data.models.AudioRouteOption
+import com.example.media.NexusSoundEffects
 import com.example.notifications.NotificationHelper
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -168,6 +169,7 @@ class WebRtcCallManager private constructor(private val appContext: Context) {
                     audioRoute = if (isVideo) AudioRouteOption.SPEAKER else AudioRouteOption.EARPIECE
                 )
                 observeCallRoom(callId, isCaller = false)
+                NexusSoundEffects.startIncomingRingtone(appContext)
                 NotificationHelper.showIncomingWebRtcCallNotification(appContext, callId, callerName, isVideo)
             }
 
@@ -238,6 +240,7 @@ class WebRtcCallManager private constructor(private val appContext: Context) {
 
         startForegroundService(isVideo)
         configureAudioForCall(if (isVideo) AudioRouteOption.SPEAKER else AudioRouteOption.EARPIECE)
+        NexusSoundEffects.startOutgoingRingback()
         ensureFactoryInitialized()
         createPeerConnectionAndTracks(callId, isVideo, currentUser.uid)
 
@@ -275,6 +278,7 @@ class WebRtcCallManager private constructor(private val appContext: Context) {
     fun acceptIncomingCall(callId: String) {
         val currentUser = Firebase.auth.currentUser ?: return
         val state = _callState.value
+        NexusSoundEffects.stopAllCallAudio()
         NotificationHelper.cancelWebRtcCallNotification(appContext)
         if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             _callState.value = state.copy(errorMessage = "Microphone permission required to answer.")
@@ -447,6 +451,7 @@ class WebRtcCallManager private constructor(private val appContext: Context) {
                     when (newState) {
                         PeerConnection.IceConnectionState.CONNECTED,
                         PeerConnection.IceConnectionState.COMPLETED -> {
+                            NexusSoundEffects.stopAllCallAudio()
                             val current = _callState.value
                             _callState.value = current.copy(
                                 phase = WebRtcPhase.CONNECTED,
@@ -761,6 +766,7 @@ class WebRtcCallManager private constructor(private val appContext: Context) {
     }
 
     private fun cleanupCall(saveLog: Boolean, direction: String) {
+        NexusSoundEffects.stopAllCallAudio()
         val snapshot = _callState.value
         val callId = activeCallId
         if (callId != null) {

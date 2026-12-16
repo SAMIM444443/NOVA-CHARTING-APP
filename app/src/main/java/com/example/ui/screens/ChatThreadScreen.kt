@@ -89,6 +89,7 @@ import com.example.data.models.Conversation
 import com.example.data.models.DeviceContact
 import com.example.data.models.PresenceState
 import com.example.data.models.UiState
+import com.example.media.NexusSoundEffects
 import com.example.media.VoiceNoteHelper
 import com.example.ui.components.AudioWaveformVisualizer
 import com.example.ui.components.UserAvatarCircle
@@ -121,7 +122,9 @@ fun ChatThreadScreen(
     onStartAudioCall: () -> Unit,
     onStartVideoCall: () -> Unit,
     onBlockPeer: () -> Unit,
-    onReportPeer: (String) -> Unit
+    onReportPeer: (String) -> Unit,
+    typingSoundsEnabled: Boolean = true,
+    soundEffectsEnabled: Boolean = true
 ) {
     BackHandler(onBack = onBack)
 
@@ -150,6 +153,7 @@ fun ChatThreadScreen(
         if (uri != null) {
             val mime = context.contentResolver.getType(uri) ?: ""
             val isVid = mime.startsWith("video")
+            NexusSoundEffects.playSendSound(soundEffectsEnabled)
             onUploadMedia(
                 uri,
                 if (isVid) "VIDEO" else "IMAGE",
@@ -162,12 +166,14 @@ fun ChatThreadScreen(
 
     val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
+            NexusSoundEffects.playSendSound(soundEffectsEnabled)
             onUploadMedia(uri, "DOCUMENT", "docs", "document_${System.currentTimeMillis()}.pdf", null)
         }
     }
 
     val micPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted && voiceHelper.startRecording()) {
+            NexusSoundEffects.playVoiceCue(isStart = true, enabled = soundEffectsEnabled)
             isRecording = true
         }
     }
@@ -293,7 +299,9 @@ fun ChatThreadScreen(
                             IconButton(
                                 onClick = {
                                     isRecording = false
+                                    NexusSoundEffects.playVoiceCue(isStart = false, enabled = soundEffectsEnabled)
                                     voiceHelper.stopRecording()?.let { (uri, dur) ->
+                                        NexusSoundEffects.playSendSound(soundEffectsEnabled)
                                         onUploadMedia(uri, "VOICE", "voice", "voice_${System.currentTimeMillis()}.m4a", dur)
                                     }
                                 }
@@ -341,6 +349,9 @@ fun ChatThreadScreen(
                             OutlinedTextField(
                                 value = input,
                                 onValueChange = {
+                                    if (it != input) {
+                                        NexusSoundEffects.playTypingClick(typingSoundsEnabled)
+                                    }
                                     input = it
                                     onTypingChanged(it.isNotBlank())
                                 },
@@ -354,7 +365,10 @@ fun ChatThreadScreen(
                                 IconButton(
                                     onClick = {
                                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                            if (voiceHelper.startRecording()) isRecording = true
+                                            if (voiceHelper.startRecording()) {
+                                                NexusSoundEffects.playVoiceCue(isStart = true, enabled = soundEffectsEnabled)
+                                                isRecording = true
+                                            }
                                         } else {
                                             micPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                         }
@@ -369,6 +383,7 @@ fun ChatThreadScreen(
                             } else {
                                 IconButton(
                                     onClick = {
+                                        NexusSoundEffects.playSendSound(soundEffectsEnabled)
                                         onSendText(input.trim(), replyTarget?.id, replyTarget?.text?.take(80))
                                         input = ""
                                         replyTarget = null
@@ -401,7 +416,19 @@ fun ChatThreadScreen(
                 }
             }
             is UiState.Success -> {
-                LaunchedEffect(state.data.size) {
+                var lastMessageId by remember(conversation.id) { mutableStateOf<String?>(null) }
+                var seededMessages by remember(conversation.id) { mutableStateOf(false) }
+                LaunchedEffect(state.data.size, state.data.lastOrNull()?.id) {
+                    val newest = state.data.lastOrNull()
+                    if (!seededMessages) {
+                        lastMessageId = newest?.id
+                        seededMessages = true
+                    } else if (newest != null && newest.id != lastMessageId) {
+                        lastMessageId = newest.id
+                        if (newest.senderId != currentUserId) {
+                            NexusSoundEffects.playReceiveSound(soundEffectsEnabled)
+                        }
+                    }
                     onMarkRead(state.data)
                 }
                 val filtered = remember(state.data, searchQuery) {
@@ -507,7 +534,11 @@ fun ChatThreadScreen(
             text = {
                 LazyColumn(modifier = Modifier.height(240.dp)) {
                     items(deviceContacts.take(30), key = { "share_${it.id}" }) { c ->
-                        TextButton(onClick = { onShareContact(c); showContactPicker = false }) {
+                        TextButton(onClick = {
+                            NexusSoundEffects.playSendSound(soundEffectsEnabled)
+                            onShareContact(c)
+                            showContactPicker = false
+                        }) {
                             Text("${c.displayName} (${c.primaryPhone})")
                         }
                     }

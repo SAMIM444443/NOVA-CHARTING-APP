@@ -92,6 +92,9 @@ fun SettingsScreen(
     onSetTheme: (NexusThemeMode) -> Unit,
     onSetAppLock: (Boolean) -> Unit,
     onSetHideLockContent: (Boolean) -> Unit,
+    onSetNotificationsEnabled: (Boolean) -> Unit,
+    onSetTypingSounds: (Boolean) -> Unit,
+    onSetSoundEffects: (Boolean) -> Unit,
     onSetCallerIdSpamWarn: (Boolean) -> Unit,
     onSetSpeedDial: (String, String) -> Unit,
     onSetRingtone: (String) -> Unit,
@@ -167,6 +170,9 @@ fun SettingsScreen(
 
         item {
             SettingsSectionCard(title = "Security & Notifications", icon = Icons.Filled.Lock) {
+                SettingToggleRow("Incoming Message Notifications", preferences.notificationsEnabled) { onSetNotificationsEnabled(it) }
+                SettingToggleRow("Typing Keystroke Sound", preferences.typingSoundsEnabled) { onSetTypingSounds(it) }
+                SettingToggleRow("Send, Receive & Call Audio Sounds", preferences.soundEffectsEnabled) { onSetSoundEffects(it) }
                 SettingToggleRow("Biometric App Lock", preferences.appLockEnabled) { onSetAppLock(it) }
                 SettingToggleRow("Hide Message Preview on Lock Screen", preferences.hideLockScreenContent) { onSetHideLockContent(it) }
                 SettingActionRow(Icons.Filled.Notifications, "System Notification Channels") {

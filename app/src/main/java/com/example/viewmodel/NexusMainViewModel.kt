@@ -24,6 +24,8 @@ import com.example.data.models.UiState
 import com.example.data.models.UserProfile
 import com.example.data.preferences.AppPreferencesRepository
 import com.example.data.preferences.NexusPreferences
+import com.example.media.NexusSoundEffects
+import com.example.notifications.NotificationHelper
 import com.example.sms.SmsRepository
 import com.example.telecom.PhoneController
 import com.example.ui.theme.NexusThemeMode
@@ -43,6 +45,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class NexusMainViewModel(
+    private val appContext: Context,
     private val firebaseRepo: NexusFirebaseRepository,
     private val prefsRepo: AppPreferencesRepository,
     private val phoneController: PhoneController,
@@ -106,6 +109,10 @@ class NexusMainViewModel(
     private val _statusBanner = MutableStateFlow<String?>(null)
     val statusBanner: StateFlow<String?> = _statusBanner.asStateFlow()
 
+    private val _activeConversationId = MutableStateFlow<String?>(null)
+    private var seededConversationNotifs = false
+    private val knownConvState = mutableMapOf<String, Pair<Long, String>>()
+
     init {
         Firebase.auth.currentUser?.let { user ->
             viewModelScope.launch {
@@ -113,7 +120,52 @@ class NexusMainViewModel(
             }
             webRtcManager.startListeningForIncomingCalls(user.uid)
         }
+        viewModelScope.launch {
+            conversations.collect { state ->
+                val list = (state as? UiState.Success)?.data ?: return@collect
+                if (!seededConversationNotifs) {
+                    list.forEach { c ->
+                        knownConvState[c.id] = (c.updatedAt?.toDate()?.time ?: 0L) to c.lastMessageText
+                    }
+                    seededConversationNotifs = true
+                    return@collect
+                }
+                val prefs = preferences.value
+                list.forEach { conv ->
+                    val updatedMs = conv.updatedAt?.toDate()?.time ?: 0L
+                    val prev = knownConvState[conv.id]
+                    knownConvState[conv.id] = updatedMs to conv.lastMessageText
+                    val isNewer = prev == null || updatedMs > prev.first || conv.lastMessageText != prev.second
+                    val fromOther = conv.lastMessageSenderId.isNotBlank() && conv.lastMessageSenderId != currentUserId
+                    val hasUnread = (conv.unreadCounts[currentUserId] ?: 0L) > 0L
+                    val isCurrentlyOpen = conv.id == _activeConversationId.value
+                    if (isNewer && fromOther && hasUnread && !isCurrentlyOpen && prefs.notificationsEnabled) {
+                        val senderDisplay = if (conv.conversationType == "GROUP") {
+                            val who = conv.memberNames[conv.lastMessageSenderId] ?: "Someone"
+                            "${conv.title.ifBlank { "Group" }} • $who"
+                        } else {
+                            conv.memberNames[conv.lastMessageSenderId] ?: "Nexus Message"
+                        }
+                        val preview = conv.lastMessageText.ifBlank { "New encrypted message" }
+                        NotificationHelper.showMessageNotification(
+                            context = appContext,
+                            title = senderDisplay,
+                            preview = preview,
+                            notificationId = (conv.id.hashCode() and 0x7FFF) + 5000,
+                            conversationId = conv.id,
+                            isPrivate = prefs.hideLockScreenContent,
+                            dedupeKey = "${conv.id}_${updatedMs}_${preview.hashCode()}"
+                        )
+                        NexusSoundEffects.playReceiveSound(prefs.soundEffectsEnabled)
+                    }
+                }
+            }
+        }
         refreshDeviceData()
+    }
+
+    fun setActiveConversationId(id: String?) {
+        _activeConversationId.value = id
     }
 
     fun clearBanner() {
@@ -450,6 +502,8 @@ class NexusMainViewModel(
     fun setLanguageTag(tag: String) { viewModelScope.launch { prefsRepo.setLanguageTag(tag) } }
     fun setCallerIdSpamWarn(enabled: Boolean) { viewModelScope.launch { prefsRepo.setCallerIdSpamWarn(enabled) } }
     fun setNotificationsEnabled(enabled: Boolean) { viewModelScope.launch { prefsRepo.setNotificationsEnabled(enabled) } }
+    fun setTypingSoundsEnabled(enabled: Boolean) { viewModelScope.launch { prefsRepo.setTypingSoundsEnabled(enabled) } }
+    fun setSoundEffectsEnabled(enabled: Boolean) { viewModelScope.launch { prefsRepo.setSoundEffectsEnabled(enabled) } }
     fun setSpeedDial(digit: String, phone: String) { viewModelScope.launch { prefsRepo.setSpeedDial(digit, phone) } }
 
     fun startWebRtcCall(peerUid: String, peerName: String, peerPhoto: String, isVideo: Boolean, isGroup: Boolean = false): String? {
@@ -479,6 +533,7 @@ class NexusMainViewModel(
         fun create(context: Context, userId: String): NexusMainViewModel {
             val appCtx = context.applicationContext
             return NexusMainViewModel(
+                appContext = appCtx,
                 firebaseRepo = NexusFirebaseRepository(appCtx),
                 prefsRepo = AppPreferencesRepository(appCtx),
                 phoneController = PhoneController(appCtx),

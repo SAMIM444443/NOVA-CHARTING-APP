@@ -294,14 +294,22 @@ private fun AuthenticatedNexusRoot(
     var sessionUnlocked by remember { mutableStateOf(false) }
     var promptTriggered by remember { mutableStateOf(false) }
 
+    LaunchedEffect(activeConversationId) {
+        viewModel.setActiveConversationId(activeConversationId)
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, preferences.appLockEnabled) {
+    DisposableEffect(lifecycleOwner, preferences.appLockEnabled, activeConversationId) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.setActiveConversationId(activeConversationId)
                 viewModel.refreshRolesAndDeviceData()
-            } else if (event == Lifecycle.Event.ON_STOP && preferences.appLockEnabled) {
-                sessionUnlocked = false
-                promptTriggered = false
+            } else if (event == Lifecycle.Event.ON_STOP) {
+                viewModel.setActiveConversationId(null)
+                if (preferences.appLockEnabled) {
+                    sessionUnlocked = false
+                    promptTriggered = false
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -511,7 +519,9 @@ private fun AuthenticatedNexusRoot(
                         onReportPeer = { reason ->
                             val target = peerUid ?: conv.id
                             viewModel.reportAbuse(target, conv.id, reason)
-                        }
+                        },
+                        typingSoundsEnabled = preferences.typingSoundsEnabled,
+                        soundEffectsEnabled = preferences.soundEffectsEnabled
                     )
                 }
 
@@ -646,7 +656,8 @@ private fun AuthenticatedNexusRoot(
                                             },
                                             onAddContact = { number -> addContactPrefillNumber = number },
                                             onOpenChats = { currentTab = NexusDestination.CHATS },
-                                            onRoleUpdated = { viewModel.refreshRolesAndDeviceData() }
+                                            onRoleUpdated = { viewModel.refreshRolesAndDeviceData() },
+                                            soundEffectsEnabled = preferences.soundEffectsEnabled
                                         )
 
                                         NexusDestination.CHATS -> ChatsScreen(
@@ -727,7 +738,9 @@ private fun AuthenticatedNexusRoot(
                                             onSendSms = { address, body, threadId -> viewModel.sendSms(address, body, threadId) },
                                             onDeleteThread = { threadId -> viewModel.deleteSmsThread(threadId) },
                                             onReportSpam = { number, cat, note -> viewModel.reportSpam(number, cat, note) },
-                                            onRoleUpdated = { viewModel.refreshRolesAndDeviceData() }
+                                            onRoleUpdated = { viewModel.refreshRolesAndDeviceData() },
+                                            typingSoundsEnabled = preferences.typingSoundsEnabled,
+                                            soundEffectsEnabled = preferences.soundEffectsEnabled
                                         )
 
                                         NexusDestination.SETTINGS -> SettingsScreen(
@@ -760,6 +773,9 @@ private fun AuthenticatedNexusRoot(
                                                 }
                                             },
                                             onSetHideLockContent = { viewModel.setHideLockContent(it) },
+                                            onSetNotificationsEnabled = { viewModel.setNotificationsEnabled(it) },
+                                            onSetTypingSounds = { viewModel.setTypingSoundsEnabled(it) },
+                                            onSetSoundEffects = { viewModel.setSoundEffectsEnabled(it) },
                                             onSetCallerIdSpamWarn = { viewModel.setCallerIdSpamWarn(it) },
                                             onSetSpeedDial = { digit, phone -> viewModel.setSpeedDial(digit, phone) },
                                             onSetRingtone = { uri -> viewModel.setRingtoneUri(uri) },
